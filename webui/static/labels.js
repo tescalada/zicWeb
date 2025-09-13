@@ -1,10 +1,10 @@
 // Engine label maps extracted from zicBox C++ engines
 
-export const DRUM_ENGINE_NAMES = [
+const DRUM_ENGINE_NAMES = [
   'Metalic', 'Perc', 'Bass', 'Clap', 'Kick', 'ER-1', 'Volc', 'FM', 'String'
 ];
 
-export const DRUM_PARAM_LABELS = {
+const DRUM_PARAM_LABELS = {
   Metalic: ['Base Freq', 'Resonator', 'Timbre', 'Drive', 'Tone Decay', 'Reverb', 'Fm. Freq.', 'Fm. Amp.', 'Env. Mod.', 'Env. Shape'],
   Perc: ['Pitch', 'Bend freq.', 'Harmonics', 'Noise Tune', 'Noise Shape', 'Noise Dec', 'Mix', 'Punch', 'Drive', 'Reverb'],
   Bass: ['Pitch', 'Bend', 'Cutoff', 'Resonance', 'Clipping', 'Drive', 'Compression', 'Reverb', 'Waveform', 'Shape'],
@@ -16,9 +16,9 @@ export const DRUM_PARAM_LABELS = {
   String: ['Pitch', 'Decay', 'Tone', 'Pluck Noise', 'Excitation Type', 'Damping', 'LPF | HPF', 'Resonance', 'FX type', 'FX edit']
 };
 
-export const SYNTH_ENGINE_NAMES = ['FM','Wavtabl','Wavtabl2','Aditiv','Aditiv2','SuperSaw','Space','Bass','String'];
+const SYNTH_ENGINE_NAMES = ['FM','Wavtabl','Wavtabl2','Aditiv','Aditiv2','SuperSaw','Space','Bass','String'];
 
-export const SYNTH_PARAM_LABELS = {
+const SYNTH_PARAM_LABELS = {
   FM: ['Body','Tone','Snap','Color','PitchEnv','LFO Rate','LPF | HPF','Resonance','FX type','FX edit'],
   Wavtabl: ['Pitch','LFO Rate','LFO','Freq. Mod.','Wave','Wave Edit','LPF | HPF','Resonance','FX type','FX edit'],
   Wavtabl2: ['Pitch','LFO Rate','LFO','Wave. Mod.','Wave','Wave Edit','LPF | HPF','Resonance','FX type','FX edit'],
@@ -30,16 +30,16 @@ export const SYNTH_PARAM_LABELS = {
   String: ['Pitch','Decay','Tone','Pluck Noise','Excitation Type','Damping','LPF | HPF','Resonance','FX type','FX edit']
 };
 
-export const SAMPLE_ENGINE_NAMES = ['Mono','Grain','AM','Stretch'];
+const SAMPLE_ENGINE_NAMES = ['Mono','Grain','AM','Stretch'];
 
-export const SAMPLE_PARAM_LABELS = {
+const SAMPLE_PARAM_LABELS = {
   Mono: ['Pitch','Start','Length','Loop','Slope','Gain','LPF | HPF','Resonance','FX type','FX edit','Browser'],
   Grain: ['Pitch','Grain Sz','Spray','Spread','Density','PitchSpr','LPF | HPF','Resonance','FX type','FX edit','Browser'],
   AM: ['Pitch','Rate','Depth','Ring','Drive','Tone','LPF | HPF','Resonance','FX type','FX edit','Browser'],
   Stretch: ['Pitch','Window','Stretch','Overlap','Formant','Tone','LPF | HPF','Resonance','FX type','FX edit','Browser']
 };
 
-export function mapInstrumentParamLabels(instrumentKey, kvPairs) {
+function mapInstrumentParamLabels(instrumentKey, kvPairs) {
   if (!kvPairs || kvPairs.length === 0) return kvPairs;
   const engineVal = kvPairs.find(p => p.key === 'ENGINE');
   const engineIndex = engineVal && Number.isFinite(engineVal.value) ? Math.floor(engineVal.value) : 0;
@@ -86,4 +86,13 @@ export function mapInstrumentParamLabels(instrumentKey, kvPairs) {
   return kvPairs;
 }
 
-
+// Expose as global for non-module environments
+window.ZicLabels = {
+  DRUM_ENGINE_NAMES,
+  DRUM_PARAM_LABELS,
+  SYNTH_ENGINE_NAMES,
+  SYNTH_PARAM_LABELS,
+  SAMPLE_ENGINE_NAMES,
+  SAMPLE_PARAM_LABELS,
+  mapInstrumentParamLabels,
+};

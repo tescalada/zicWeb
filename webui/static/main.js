@@ -1,4 +1,5 @@
-import { DRUM_ENGINE_NAMES, DRUM_PARAM_LABELS, SYNTH_ENGINE_NAMES, SYNTH_PARAM_LABELS, SAMPLE_ENGINE_NAMES, SAMPLE_PARAM_LABELS, mapInstrumentParamLabels } from './labels.js';
+// Read label helpers from global, but avoid re-declaring identifiers
+const ZL = window.ZicLabels || {};
 
 const WORKSPACES_BASE = '/data/workspaces/rpi0';
 
@@ -95,7 +96,7 @@ async function loadTrack(ws, name) {
   const instrumentKey = detectInstrumentKey(name, baseJson);
   const instrumentObj = instrumentKey ? baseJson[instrumentKey] : null;
   let instrumentValues = instrumentObj ? valuesArrayToKV(instrumentObj.values) : [];
-  instrumentValues = mapInstrumentParamLabels(name, instrumentValues);
+  instrumentValues = (ZL.mapInstrumentParamLabels || ((k,v)=>v))(name, instrumentValues);
   const fxValues = baseJson.TrackFx ? valuesArrayToKV(baseJson.TrackFx.values) : [];
   const baseSteps = (baseJson.Sequencer && Array.isArray(baseJson.Sequencer.STEPS)) ? baseJson.Sequencer.STEPS : [];
   const varSteps = (seqJson && seqJson.Sequencer && Array.isArray(seqJson.Sequencer.STEPS)) ? seqJson.Sequencer.STEPS : [];
@@ -113,11 +114,6 @@ async function loadTrack(ws, name) {
   const status = (seqJson && seqJson.Sequencer && seqJson.Sequencer.STATUS) || (baseJson.Sequencer && baseJson.Sequencer.STATUS) || 0;
   return { name, instrumentKey, instrumentValues, fxValues, steps, status };
 }
-
-// renderMixer unused; mixer handled by <zic-mixer>
-
-// renderTempo removed; handled by <zic-tempo>
-
 
 async function listWorkspaces() {
   // Best-effort: parse simple directory listing output when served by python http.server
@@ -367,5 +363,3 @@ customElements.define('zic-track-fx', ZicTrackFx);
 customElements.define('zic-track', ZicTrack);
 customElements.define('zic-mixer', ZicMixer);
 customElements.define('zic-tempo', ZicTempo);
-
-
