@@ -25,6 +25,85 @@ function valuesArrayToKV(values) {
   return values.map(v => ({ key: v.key, value: v.value }));
 }
 
+// Engine label maps (partial) extracted from zicBox C++ engines
+const DRUM_ENGINE_NAMES = [
+  'Metalic', 'Perc', 'Bass', 'Clap', 'Kick', 'ER-1', 'Volc', 'FM', 'String'
+];
+const DRUM_PARAM_LABELS = {
+  Metalic: ['Base Freq', 'Resonator', 'Timbre', 'Drive', 'Tone Decay', 'Reverb', 'Fm. Freq.', 'Fm. Amp.', 'Env. Mod.', 'Env. Shape'],
+  Perc: ['Pitch', 'Bend freq.', 'Harmonics', 'Noise Tune', 'Noise Shape', 'Noise Dec', 'Mix', 'Punch', 'Drive', 'Reverb'],
+  Bass: ['Pitch', 'Bend', 'Cutoff', 'Resonance', 'Clipping', 'Drive', 'Compression', 'Reverb', 'Waveform', 'Shape'],
+  Clap: ['Burst Decay', 'Bursts', 'Spacing', 'Noise Color', 'Cutoff', 'Resonance', 'Punch', 'Transient', 'Boost', 'Reverb'],
+  Kick: ['Pitch', 'Waveform', 'Freq. Env.', 'Env. Shape', 'LPF | HPF', 'Resonance', 'Transient', 'Boost', 'FX type', 'FX edit'],
+  'ER-1': ['Pitch', 'Waveform', 'Mod Depth', 'Mod Speed', 'Mod Type', 'Transient', 'FX type', 'FX edit', 'FX2 type', 'FX2 edit'],
+  Volc: ['Mix A/B', 'FX Blend', 'A Pitch', 'A Decay', 'A Wave', 'A Mod', 'B Pitch', 'B Decay', 'B Wave', 'B Mod'],
+  FM: ['Body', 'Tone', 'Snap', 'Color', 'PitchEnv', 'Noise', 'LPF | HPF', 'Resonance', 'FX type', 'FX edit'],
+  String: ['Pitch', 'Decay', 'Tone', 'Pluck Noise', 'Excitation Type', 'Damping', 'LPF | HPF', 'Resonance', 'FX type', 'FX edit']
+  // Other engines will fall back to VAL_#
+};
+
+function mapInstrumentParamLabels(instrumentKey, kvPairs) {
+  if (!kvPairs || kvPairs.length === 0) return kvPairs;
+  const engineVal = kvPairs.find(p => p.key === 'ENGINE');
+  const engineIndex = engineVal && Number.isFinite(engineVal.value) ? Math.floor(engineVal.value) : 0;
+  if (/^drum\d+$/i.test(instrumentKey)) {
+    const engineName = DRUM_ENGINE_NAMES[engineIndex] || null;
+    const labels = engineName ? DRUM_PARAM_LABELS[engineName] : null;
+    return kvPairs.map(p => {
+      if (p.key === 'ENGINE' && engineName) return { key: p.key, value: engineName };
+      const m = /^VAL_(\d+)$/.exec(p.key);
+      if (!labels || !m) return p;
+      const idx = parseInt(m[1], 10) - 1;
+      const label = labels[idx] || p.key;
+      return { key: label, value: p.value };
+    });
+  }
+  if (/^synth\d+$/i.test(instrumentKey)) {
+    const SYNTH_ENGINE_NAMES = ['FM','Wavtabl','Wavtabl2','Aditiv','Aditiv2','SuperSaw','Space','Bass','String'];
+    const SYNTH_PARAM_LABELS = {
+      FM: ['Body','Tone','Snap','Color','PitchEnv','LFO Rate','LPF | HPF','Resonance','FX type','FX edit'],
+      Wavtabl: ['Pitch','LFO Rate','LFO','Freq. Mod.','Wave','Wave Edit','LPF | HPF','Resonance','FX type','FX edit'],
+      Wavtabl2: ['Pitch','LFO Rate','LFO','Wave. Mod.','Wave','Wave Edit','LPF | HPF','Resonance','FX type','FX edit'],
+      Aditiv: ['Body','Harmonics','Spread','Inharm','Decay','Odd/Even','LFO Rate','LFO Depth','FX type','FX edit'],
+      Aditiv2: ['Body','Harm2','Harm3','Harm4','Brightness','Noise','LPF | HPF','Resonance','FX type','FX edit'],
+      SuperSaw: ['Body','Voices','Detune','Noise','LPF | HPF','Resonance','FX type','FX edit','FX2 type','FX2 edit'],
+      Space: ['Pitch','Saturation','Detune','Osc1 Level','Osc2 Level','Osc3 Level','LFO Rate','LFO Depth','FX Type','FX Amount'],
+      Bass: ['Pitch','Bend','Cutoff','Resonance','Clipping','Drive','Compression','Reverb','Waveform','Shape'],
+      String: ['Pitch','Decay','Tone','Pluck Noise','Excitation Type','Damping','LPF | HPF','Resonance','FX type','FX edit']
+    };
+    const engineName = SYNTH_ENGINE_NAMES[engineIndex] || null;
+    const labels = engineName ? SYNTH_PARAM_LABELS[engineName] : null;
+    return kvPairs.map(p => {
+      if (p.key === 'ENGINE' && engineName) return { key: p.key, value: engineName };
+      const m = /^VAL_(\d+)$/.exec(p.key);
+      if (!labels || !m) return p;
+      const idx = parseInt(m[1], 10) - 1;
+      const label = labels[idx] || p.key;
+      return { key: label, value: p.value };
+    });
+  }
+  if (/^sample\d+$/i.test(instrumentKey)) {
+    const SAMPLE_ENGINE_NAMES = ['Mono','Grain','AM','Stretch'];
+    const SAMPLE_PARAM_LABELS = {
+      Mono: ['Pitch','Start','Length','Loop','Slope','Gain','LPF | HPF','Resonance','FX type','FX edit','Browser'],
+      Grain: ['Pitch','Grain Sz','Spray','Spread','Density','PitchSpr','LPF | HPF','Resonance','FX type','FX edit','Browser'],
+      AM: ['Pitch','Rate','Depth','Ring','Drive','Tone','LPF | HPF','Resonance','FX type','FX edit','Browser'],
+      Stretch: ['Pitch','Window','Stretch','Overlap','Formant','Tone','LPF | HPF','Resonance','FX type','FX edit','Browser']
+    };
+    const engineName = SAMPLE_ENGINE_NAMES[engineIndex] || null;
+    const labels = engineName ? SAMPLE_PARAM_LABELS[engineName] : null;
+    return kvPairs.map(p => {
+      if (p.key === 'ENGINE' && engineName) return { key: p.key, value: engineName };
+      const m = /^VAL_(\d+)$/.exec(p.key);
+      if (!labels || !m) return p;
+      const idx = parseInt(m[1], 10) - 1;
+      const label = labels[idx] || p.key;
+      return { key: label, value: p.value };
+    });
+  }
+  return kvPairs;
+}
+
 function renderKV(container, title, kvPairs) {
   if (!kvPairs || kvPairs.length === 0) return;
   const h = document.createElement('div');
@@ -60,6 +139,7 @@ function renderSequencer(container, steps) {
   for (let i = 0; i < 64; i++) {
     const div = document.createElement('div');
     div.className = 'step';
+    div.dataset.stepIndex = String(i);
     if (enabledByPos.has(i)) {
       div.classList.add('on');
       const st = enabledByPos.get(i);
@@ -86,7 +166,8 @@ async function loadTrack(ws, name) {
   const seqJson = await fetchJson(seqFileUrl).catch(() => null);
   const instrumentKey = detectInstrumentKey(name, baseJson);
   const instrumentObj = instrumentKey ? baseJson[instrumentKey] : null;
-  const instrumentValues = instrumentObj ? valuesArrayToKV(instrumentObj.values) : [];
+  let instrumentValues = instrumentObj ? valuesArrayToKV(instrumentObj.values) : [];
+  instrumentValues = mapInstrumentParamLabels(name, instrumentValues);
   const fxValues = baseJson.TrackFx ? valuesArrayToKV(baseJson.TrackFx.values) : [];
   const baseSteps = (baseJson.Sequencer && Array.isArray(baseJson.Sequencer.STEPS)) ? baseJson.Sequencer.STEPS : [];
   const varSteps = (seqJson && seqJson.Sequencer && Array.isArray(seqJson.Sequencer.STEPS)) ? seqJson.Sequencer.STEPS : [];
@@ -220,6 +301,17 @@ class ZicApp extends HTMLElement {
       const tempoDiv = document.createElement('div');
       tempoDiv.id = 'tempo';
       header.appendChild(tempoDiv);
+      const transport = document.createElement('div');
+      transport.id = 'transport';
+      const playBtn = document.createElement('button');
+      playBtn.className = 'btn';
+      playBtn.textContent = 'Play';
+      const stopBtn = document.createElement('button');
+      stopBtn.className = 'btn';
+      stopBtn.textContent = 'Stop';
+      transport.appendChild(playBtn);
+      transport.appendChild(stopBtn);
+      header.appendChild(transport);
       this.appendChild(header);
 
       const mixerSection = document.createElement('section');
@@ -264,6 +356,56 @@ class ZicApp extends HTMLElement {
         card.data = t;
         tracksMain.appendChild(card);
       });
+
+      // WebAudio transport
+      let audioCtx = null;
+      let timerId = null;
+      let step = 0;
+      const bpmVal = (master.Tempo && Array.isArray(master.Tempo.values) && master.Tempo.values.find(v => v.key === 'BPM')) ? master.Tempo.values.find(v => v.key === 'BPM').value : 120;
+      const msPerStep = (60_000 / bpmVal) / 4; // 16th notes
+      function highlightStep(idx) {
+        // Mark current step across all sequencers
+        document.querySelectorAll('.seq .step.current').forEach(el => el.classList.remove('current'));
+        if (idx < 0) return;
+        document.querySelectorAll(`.seq .step[data-step-index="${idx}"]`).forEach(el => el.classList.add('current'));
+      }
+      function playBeep(frequency = 440, durationMs = 60, gain = 0.1) {
+        const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx = ctx;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.frequency.value = frequency;
+        g.gain.value = gain;
+        osc.connect(g).connect(ctx.destination);
+        const now = ctx.currentTime;
+        osc.start(now);
+        osc.stop(now + durationMs / 1000);
+      }
+      function stepHasAnyEnabledAt(pos) {
+        return tracks.some(t => (t.steps || []).some(s => s && s.enabled && Math.floor(s.position) === pos));
+      }
+      playBtn.onclick = async () => {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (timerId) return; // already playing
+        step = 0;
+        highlightStep(step);
+        timerId = setInterval(() => {
+          // simple tick
+          if (stepHasAnyEnabledAt(step)) {
+            playBeep(440 + (step % 4) * 30, 40, 0.08);
+          }
+          step = (step + 1) % 64;
+          highlightStep(step);
+        }, msPerStep);
+      };
+      stopBtn.onclick = () => {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        highlightStep(-1);
+        if (audioCtx && audioCtx.state !== 'closed') {
+          // leave ctx alive for user gesture reuse
+        }
+      };
     } catch (err) {
       console.error(err);
       const pre = document.createElement('pre');

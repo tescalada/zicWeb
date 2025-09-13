@@ -28,7 +28,11 @@ h1 { margin: 0; font-size: 20px; }
 .step { height: 18px; border-radius: 3px; background: #202a3d; border: 1px solid #253149; }
 .step.on { background: var(--accent2); border-color: #2f7757; }
 .step.off { opacity: .35; }
+.step.current { outline: 2px solid var(--accent); }
 .step.mute { background: #3a1e1e; border-color: #5a2c2c; }
+#transport { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.btn { background: #182134; color: var(--text); border: 1px solid #293246; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
 
 .section-title { color: var(--muted); margin: 10px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 
