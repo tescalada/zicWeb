@@ -199,45 +199,196 @@ function updateWsTitle(ws) {
   el.textContent = `Workspace ${ws}`;
 }
 
-async function main() {
-  try {
-    const params = new URLSearchParams(location.search);
-    const wsParam = params.get('ws');
-    const current = wsParam || (await fetchText(`${WORKSPACES_BASE}/current.cfg`).then(t => t.trim()).catch(() => 'W02'));
-    updateWsTitle(current);
+class ZicApp extends HTMLElement {
+  async connectedCallback() {
+    try {
+      // Build structure expected by existing render functions
+      this.innerHTML = '';
+      const header = document.createElement('header');
+      const h1 = document.createElement('h1');
+      const wsTitle = document.createElement('span');
+      wsTitle.id = 'ws-title';
+      h1.appendChild(wsTitle);
+      header.appendChild(h1);
+      const label = document.createElement('label');
+      label.className = 'wsctl';
+      label.textContent = 'WS:';
+      const picker = document.createElement('select');
+      picker.id = 'ws-picker';
+      label.appendChild(picker);
+      header.appendChild(label);
+      const tempoDiv = document.createElement('div');
+      tempoDiv.id = 'tempo';
+      header.appendChild(tempoDiv);
+      this.appendChild(header);
 
-    // Populate workspace picker
-    const picker = document.getElementById('ws-picker');
-    const workspaces = await listWorkspaces().catch(() => [current]);
-    picker.innerHTML = '';
-    workspaces.forEach(w => {
-      const opt = document.createElement('option');
-      opt.value = w;
-      opt.textContent = w;
-      if (w === current) opt.selected = true;
-      picker.appendChild(opt);
-    });
-    picker.onchange = () => {
-      const next = picker.value;
-      const url = new URL(location.href);
-      url.searchParams.set('ws', next);
-      location.href = url.toString();
-    };
-    const names = ['drum1','drum2','drum3','drum4','sample1','sample2','synth1','synth2'];
-    const master = await fetchJson(`${WORKSPACES_BASE}/${current}/master.json`).catch(() => ({}));
-    renderTempo(master.Tempo);
-    renderMixer(master.Mixer);
-    const tracks = await Promise.all(names.map(n => loadTrack(current, n)));
-    renderTracks(tracks);
-  } catch (err) {
-    console.error(err);
-    const app = document.getElementById('app');
-    const pre = document.createElement('pre');
-    pre.textContent = String(err && err.message || err);
-    app.appendChild(pre);
+      const mixerSection = document.createElement('section');
+      mixerSection.id = 'mixer';
+      const mixerEl = document.createElement('zic-mixer');
+      mixerSection.appendChild(mixerEl);
+      this.appendChild(mixerSection);
+
+      const tracksMain = document.createElement('main');
+      tracksMain.id = 'tracks';
+      this.appendChild(tracksMain);
+
+      const params = new URLSearchParams(location.search);
+      const wsParam = params.get('ws');
+      const current = wsParam || (await fetchText(`${WORKSPACES_BASE}/current.cfg`).then(t => t.trim()).catch(() => 'W02'));
+      updateWsTitle(current);
+
+      const workspaces = await listWorkspaces().catch(() => [current]);
+      picker.innerHTML = '';
+      workspaces.forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w;
+        opt.textContent = w;
+        if (w === current) opt.selected = true;
+        picker.appendChild(opt);
+      });
+      picker.onchange = () => {
+        const next = picker.value;
+        const url = new URL(location.href);
+        url.searchParams.set('ws', next);
+        location.href = url.toString();
+      };
+
+      const names = ['drum1','drum2','drum3','drum4','sample1','sample2','synth1','synth2'];
+      const master = await fetchJson(`${WORKSPACES_BASE}/${current}/master.json`).catch(() => ({}));
+      renderTempo(master.Tempo);
+      mixerEl.data = master.Mixer;
+      const tracks = await Promise.all(names.map(n => loadTrack(current, n)));
+      tracksMain.innerHTML = '';
+      tracks.forEach(t => {
+        const card = document.createElement('zic-track');
+        card.data = t;
+        tracksMain.appendChild(card);
+      });
+    } catch (err) {
+      console.error(err);
+      const pre = document.createElement('pre');
+      pre.textContent = String(err && err.message || err);
+      this.appendChild(pre);
+    }
   }
 }
 
-main();
+class ZicSequencer extends HTMLElement {
+  set steps(v) { this._steps = Array.isArray(v) ? v : []; this.render(); }
+  connectedCallback() { this.render(); }
+  render() {
+    this.innerHTML = '';
+    renderSequencer(this, this._steps || []);
+  }
+}
+
+class ZicInstrument extends HTMLElement {
+  set data(v) {
+    this._instrumentKey = v && v.instrumentKey || 'Instrument';
+    this._values = (v && Array.isArray(v.values)) ? v.values : [];
+    this.render();
+  }
+  connectedCallback() { this.render(); }
+  render() {
+    this.innerHTML = '';
+    renderKV(this, this._instrumentKey, this._values);
+  }
+}
+
+class ZicTrackFx extends HTMLElement {
+  set values(v) { this._values = Array.isArray(v) ? v : []; this.render(); }
+  connectedCallback() { this.render(); }
+  render() {
+    this.innerHTML = '';
+    renderKV(this, 'Track FX', this._values || []);
+  }
+}
+
+class ZicTrack extends HTMLElement {
+  set data(v) { this._data = v || {}; this.render(); }
+  connectedCallback() { this.render(); }
+  render() {
+    const t = this._data;
+    if (!t) return;
+    this.className = 'track';
+    this.innerHTML = '';
+    const h = document.createElement('h2');
+    h.textContent = `${trackDisplayName(t.name)}${t.instrumentKey ? ` — ${t.instrumentKey}` : ''}`;
+    this.appendChild(h);
+
+    const inst = document.createElement('zic-instrument');
+    inst.data = { instrumentKey: t.instrumentKey, values: t.instrumentValues };
+    this.appendChild(inst);
+
+    const fx = document.createElement('zic-track-fx');
+    fx.values = t.fxValues;
+    this.appendChild(fx);
+
+    const seqTitle = document.createElement('div');
+    seqTitle.className = 'section-title';
+    seqTitle.textContent = 'Sequencer (64 steps)';
+    this.appendChild(seqTitle);
+    const seq = document.createElement('zic-sequencer');
+    seq.steps = t.steps;
+    this.appendChild(seq);
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('debug') === '1') {
+      const enabledPositions = (t.steps || [])
+        .filter(s => s && s.enabled && Number.isFinite(s.position))
+        .map(s => Math.floor(s.position))
+        .filter(p => p >= 0 && p <= 63)
+        .sort((a, b) => a - b);
+      const dbg = document.createElement('div');
+      dbg.className = 'debug-positions';
+      dbg.textContent = `Enabled: ${enabledPositions.join(', ')}`;
+      this.appendChild(dbg);
+    }
+  }
+}
+
+class ZicMixer extends HTMLElement {
+  set data(v) { this._data = v || {}; this.render(); }
+  connectedCallback() { this.render(); }
+  render() {
+    this.innerHTML = '';
+    const title = document.createElement('div');
+    title.className = 'section-title';
+    title.textContent = 'Mixer';
+    this.appendChild(title);
+    const grid = document.createElement('div');
+    grid.className = 'mixer-grid';
+    const names = ['drum1','drum2','drum3','drum4','sample1','sample2','synth1','synth2'];
+    const values = (this._data && Array.isArray(this._data.values)) ? this._data.values : [];
+    function findVal(key) {
+      const item = values.find(v => v.key === key);
+      return item ? item.value : null;
+    }
+    names.forEach((n, idx) => {
+      const i = idx + 1;
+      const vol = findVal(`TRACK_${i}`);
+      const mute = findVal(`MUTE_${i}`);
+      const card = document.createElement('div');
+      card.className = 'mix';
+      const nm = document.createElement('div');
+      nm.className = 'name';
+      nm.textContent = trackDisplayName(n);
+      const val = document.createElement('div');
+      val.className = 'val';
+      val.textContent = `Vol ${vol ?? '-'}${mute ? ' (Muted)' : ''}`;
+      card.appendChild(nm);
+      card.appendChild(val);
+      grid.appendChild(card);
+    });
+    this.appendChild(grid);
+  }
+}
+
+customElements.define('zic-app', ZicApp);
+customElements.define('zic-sequencer', ZicSequencer);
+customElements.define('zic-instrument', ZicInstrument);
+customElements.define('zic-track-fx', ZicTrackFx);
+customElements.define('zic-track', ZicTrack);
+customElements.define('zic-mixer', ZicMixer);
 
 
