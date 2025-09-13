@@ -8,7 +8,32 @@
   </head>
   <body>
     <div id="app">
-      <zic-app></zic-app>
+      <zic-app>
+        <header>
+          <h1><span id="ws-title">Workspace</span></h1>
+          <label class="wsctl">WS:
+            <select id="ws-picker"></select>
+          </label>
+          <zic-tempo id="tempo"></zic-tempo>
+          <div id="transport">
+            <button id="play-btn" class="btn">Play</button>
+            <button id="stop-btn" class="btn">Stop</button>
+          </div>
+        </header>
+        <section id="mixer">
+          <zic-mixer></zic-mixer>
+        </section>
+        <main id="tracks">
+          <zic-track name="drum1"></zic-track>
+          <zic-track name="drum2"></zic-track>
+          <zic-track name="drum3"></zic-track>
+          <zic-track name="drum4"></zic-track>
+          <zic-track name="sample1"></zic-track>
+          <zic-track name="sample2"></zic-track>
+          <zic-track name="synth1"></zic-track>
+          <zic-track name="synth2"></zic-track>
+        </main>
+      </zic-app>
     </div>
     <script src="main.js" type="module"></script>
   </body>
